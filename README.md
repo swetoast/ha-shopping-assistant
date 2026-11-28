@@ -1,62 +1,59 @@
 # Shopping Assistant for Home Assistant
 
-Scan a barcode, get the product from [OpenFoodFacts](https://world.openfoodfacts.org/), and have it land on your shopping list.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+Scan a barcode to look up a product in [OpenFoodFacts](https://world.openfoodfacts.org/) and add it to your shopping list. Use the included dashboard card for scanning and product details, or manage the same list from Home Assistant's native To-do lists panel.
 
 ## What it does
 
-- Takes barcodes shared from your phone or sent by a hardware scanner.
-- Looks products up in OpenFoodFacts: name, brand, quantity, nutrition, Nutri-Score, Green-Score, NOVA group, allergens, and whether a product is vegan, vegetarian or palm oil free.
-- Keeps its own shopping list of scanned products and anything else you type in, with quantities and notes. No to-do list or other integration is needed.
-- Stores every product it has seen, so repeat scans need no lookup. You can name products OpenFoodFacts does not know, edit any product and send your additions to OpenFoodFacts.
-- Optionally tracks prices and expiry dates.
-- Comes with a dashboard card for scanning, the list, product details and naming unknown barcodes.
+- Accepts barcodes shared from a phone, sent by a hardware scanner, or entered in the dashboard card.
+- Looks up product names, brands, pack sizes, ingredients, allergens, nutrition, Nutri-Score, Green-Score and NOVA group when OpenFoodFacts has those details.
+- Keeps a local product database and a shopping list with quantities and notes. Add ordinary items without a barcode, or give an unknown barcode a name yourself.
+- Optionally tracks recorded prices and expiry dates. You can also contribute product details and photos to OpenFoodFacts if you enable submissions.
 
 ## Requirements
 
-- Home Assistant 2025.12.2 or newer.
-- A contact email address. OpenFoodFacts asks every app for one.
+- Home Assistant **2025.12.2 or newer**.
+- A contact email address, sent to OpenFoodFacts in the API User-Agent. An OpenFoodFacts account is only needed for contributions.
+- Internet access for OpenFoodFacts lookups and submissions. The local list and saved products do not need a new lookup for each use.
 
-Please also fill in the [OpenFoodFacts API usage form](https://docs.google.com/forms/d/e/1FAIpQLSdIE3D8qvjC_zRJw1W8OmuHhsWJ_NSckiiniAHlfaVwUZCziQ/viewform) and read their [terms of use](https://world.openfoodfacts.org/terms-of-use).
+See the [OpenFoodFacts API usage form](https://docs.google.com/forms/d/e/1FAIpQLSdIE3D8qvjC_zRJw1W8OmuHhsWJ_NSckiiniAHlfaVwUZCziQ/viewform) and [terms of use](https://world.openfoodfacts.org/terms-of-use).
 
 ## Installation
 
-**HACS:** add `https://github.com/swetoast/ha-shopping-assistant` as a custom repository of type Integration, install **Shopping Assistant** and restart Home Assistant.
+### HACS
 
-**Manual:** copy `custom_components/shopping_assistant` into your `config/custom_components/` folder and restart Home Assistant.
+1. Open **Custom repositories** in HACS and add [swetoast/ha-shopping-assistant](https://github.com/swetoast/ha-shopping-assistant) with the type **Integration**.
+2. Install **Shopping Assistant** and restart Home Assistant.
+3. Go to **Settings > Devices & services > Add integration** and choose **Shopping Assistant**.
 
-Then go to **Settings > Devices & services > Add integration** and choose **Shopping Assistant**.
+### Manual
+
+Copy the repository's `custom_components/shopping_assistant` folder into `custom_components/` in your Home Assistant configuration directory. Restart Home Assistant and add **Shopping Assistant** from **Devices & services**.
 
 ## Setup
 
-Setup asks for your contact email and whether scanned products should go on the shopping list automatically.
+Enter your contact email and choose whether recognised barcode scans should automatically add items to the list. Shopping Assistant supports one configuration entry. You can change these settings under **Configure**; saving reloads the integration entry.
 
-Everything else is under **Configure** on the integration:
+| Option | Default | What it does |
+|---|---|---|
+| Add scanned products to the shopping list | On | Adds recognised products from phone sharing and the scanner webhook. The explicit scan-to-list action adds them regardless of this option. |
+| Name languages | `sv, en, de, fr, es` | Comma-separated two-letter codes in preferred order. The first is also used for product contributions. |
+| Show notifications | On | Creates Home Assistant notifications for added products and newly looked-up unknown barcodes. |
+| Price tracking | Off | Enables `add_price`. Prices are entered manually, not fetched from stores. |
+| Expiry tracking | Off | Enables `set_expiry` and the **Expiring soon** sensor. |
+| Webhook for barcode scanners | Off | Enables the scanner webhook. Save, then reopen the options to copy its URL. |
+| Only accept webhook calls from the local network | On | Keeps the scanner endpoint local by default. Keep the webhook URL private. |
+| Allow submitting to OpenFoodFacts | Off | Enables product and photo contributions. Requires your OpenFoodFacts username and password. |
+| Use the OpenFoodFacts test server | Off | Uses the test server for OpenFoodFacts requests rather than the production database. |
 
-| Option | Default | |
-| --- | --- | --- |
-| Name languages | `sv, en, de, fr, es` | Two-letter codes, in order of preference, for product names and categories. |
-| Show notifications | on | When a product is added or a barcode is unknown. |
-| Price tracking | off | Enables the `add_price` action. |
-| Expiry tracking | off | Enables the `set_expiry` action and the Expiring soon sensor. |
-| Webhook for barcode scanners | off | Its address is shown at the top of the options dialog. |
-| Only accept webhook calls from the local network | on | Turn off to accept calls through Home Assistant Cloud or your external URL. |
-| Allow submitting to OpenFoodFacts | off | Needs your OpenFoodFacts username and password. |
-| Use the OpenFoodFacts test server | off | Contributions go to openfoodfacts.net and never reach the real database. |
+## Scan and find products
 
-## Scanning
+- **Phone:** Scan with a barcode app, then share the barcode to the Home Assistant Companion app. Sharing it as plain text is the simplest option.
+- **Scanner or script:** Enable the webhook and send a valid barcode to the URL from **Configure**. It accepts `GET`, `POST` or `PUT`. For a JSON request body, send an object such as `{"ean":"3017624010701"}`. Accepted keys are `ean`, `barcode`, `code` and `text`.
+- **Dashboard:** Enter a barcode in the card or use its camera scanner when the browser supports barcode detection and allows camera access. You can also enter a name such as `Bananas` to add it without a barcode.
 
-**From your phone:** scan with any barcode app, tap Share and pick Home Assistant.
+Phone sharing and the webhook check GTIN-8, GTIN-12, GTIN-13 and GTIN-14 check digits and ignore repeat scans of the same code within three seconds. Explicit Home Assistant actions accept 8 to 14 digits with optional spaces or dashes. Codes that are not valid GTINs are not sent to OpenFoodFacts.
 
-**From a scanner or script:** turn on the webhook and send the barcode to its address.
-
-The [barcode scanning guide](BARCODE_SCANNING_GUIDE.md) covers both, with examples for USB scanners, a Raspberry Pi and an ESP32.
-
-Only real barcodes count. A shared link, date or phone number is ignored. If the same barcode arrives twice within a few seconds, which many scanners do, it is handled once.
-
-Products you have scanned before come from the local list. Everything else is looked up in OpenFoodFacts. A barcode OpenFoodFacts does not know is not looked up again for 24 hours, and you get a notification so you can name it:
+Saved products are returned from the local database. Unedited OpenFoodFacts records older than 30 days can refresh in the background. Barcodes without a usable result are cached as unknown for 24 hours; network failures and rate limits are not saved as unknown products. Name an unknown barcode in the card's **To name** tab or use this action:
 
 ```yaml
 action: shopping_assistant.name_last_unknown
@@ -64,51 +61,46 @@ data:
   name: "Store brand milk 1 l"
 ```
 
-## Dashboard card
+`name_last_unknown` adds the product to the list by default. Set `add_to_shopping_list: false` to name it without adding it.
 
-The card comes with the integration. On every start Shopping Assistant copies it to `config/www/shopping-assistant/shopping-assistant-card.js` and adds it to all dashboards, so there is no resource to add. Home Assistant only serves the `www` folder if it existed when Home Assistant started, so on a system without one the card loads from the integration folder until the next restart.
+## Use the shopping list
 
-Add it from the card picker (search for Shopping Assistant) or with:
+Shopping Assistant stores the list itself. The native to-do entity, dashboard card and `shopping_assistant` actions all use that same list; there is no second list to sync or separately configure.
+
+### Home Assistant To-do lists
+
+Open **To-do lists** and select the Shopping Assistant list. You can add, edit, remove and check off items, or use Home Assistant's `todo.*` actions against the entity. To use it with Assist, expose the to-do entity to Assist and refer to it by name.
+
+- **Checking off removes the item.** Shopping Assistant treats it as bought and does not keep a completed-items history.
+- Enter `2 × Milk` or `2 x Milk` to set a quantity in an item title. A scanned product keeps its saved product name when edited through the to-do list. The to-do description is the list item's note.
+
+### Dashboard card
+
+The card is served directly from the integration and loaded automatically in the Home Assistant frontend. It no longer copies a file to `config/www/shopping-assistant/`, and you do not need to add a dashboard resource. If you registered an older copy as a resource, remove that resource to avoid loading the old card alongside the bundled one.
+
+In dashboard edit mode, select **Add card** and search for **Shopping Assistant**, or use:
 
 ```yaml
 type: custom:shopping-assistant-card
 ```
 
-It has three tabs:
+The **List** tab handles shopping, search, filters, sorting and recorded-price estimates. Select a product to see its details or edit it. **To name** lists unknown barcodes, and **Expiring** shows expiry information when tracking is enabled. Camera scanning is optional; manual entry works without it.
 
-- **List:** what to buy, with quantity buttons, Nutri-Score, NOVA and expiry badges, filters, sorting and an estimated total. Tick a product or swipe it left when it is in the basket; the notification lets you undo.
-- **To name:** barcodes OpenFoodFacts did not know, each with a field for its name.
-- **Expiring:** products expiring within a week, when expiry tracking is on.
-
-Type or scan a barcode at the top, or type anything else, like "bananas", to put it on the list as it is. If a barcode is unknown you can name it right there. Tap a product for scores, nutrition with low, medium and high levels, vitamins and minerals, ingredients and allergens, price history and expiry. From there you can also edit it and send your changes to OpenFoodFacts.
-
-The camera scanner needs a browser with barcode detection, such as Chrome and the Home Assistant app on Android. Elsewhere the scan button is hidden and you can type the barcode. In the scanner you can turn on the torch and keep scanning to add several products in a row.
-
-Options, all available in the visual editor:
-
-| Option | Default | |
-| --- | --- | --- |
+| Card option | Default | What it does |
+|---|---|---|
 | `title` | `Shopping` | Card title. |
-| `entity` | found automatically | The shopping list sensor, if you have more than one. |
-| `scan_action` | `add` | `add` puts scanned products on the list, `lookup` only shows them. |
-| `show_scanner` | `true` | Camera scan button. |
-| `show_filters` | `true` | Filters, search and sorting. |
-| `show_totals` | `true` | Estimated total from recorded prices. |
-| `show_stats` | `true` | Scan statistics at the bottom. |
-| `style` | `auto` | `home` uses the `--home-*` tokens of the Home cards: their font, type scale, panels and radii. `default` follows your Home Assistant theme. `auto` picks `home` when those tokens or Home cards are on the dashboard. |
-| `surface` | `auto` | `flat` drops the card background so the card sits on the page like the Home cards. `card` keeps it. `auto` is flat with the Home style. |
-| `icon` | `mdi:cart-outline` | Header icon. Empty for none, which is the default with the Home style. |
-| `accent` | theme colour | Any CSS colour for buttons, tabs and highlights. |
+| `entity` | Automatic | Overrides the shopping list sensor used by the card. Use the sensor, not the `todo` entity. |
+| `scan_action` | `add` | Use `lookup` to look up a barcode without adding it. |
+| `show_scanner` | `true` | Shows the camera control when supported. |
+| `show_filters` | `true` | Shows search, filters and sorting. |
+| `show_totals` | `true` | Shows an estimate based on recorded prices. |
+| `show_stats` | `true` | Shows scan statistics. |
+| `style` | `auto` | Chooses the Home cards style when detected, otherwise the Home Assistant theme. Override with `home` or `default`. |
+| `surface` | `auto` | Uses a flat surface with the Home style. Override with `flat` or `card`. |
+| `icon` | Style default | Sets the header icon. An empty value hides it. |
+| `accent` | Theme colour | Overrides the accent colour. |
 
-Both styles take their colours from your theme, so they work in light and dark mode. The Home style also reads `--home-accent`, `--home-panel`, `--home-press`, `--home-line`, `--home-radius` and `--home-radius-lg` when your theme sets them.
-
-The copy in `www` is overwritten whenever it differs from the card that comes with the integration, so changes made there do not last. If you added the card as a dashboard resource before, remove that resource.
-
-## Shopping list
-
-Shopping Assistant keeps the list itself, stored with your products in `.storage/shopping_assistant`. It does not use the Shopping List integration or any to-do list.
-
-An item is either a scanned product or plain text. Adding something that is already listed raises its count by one, so scanning two cartons of milk gives you milk times two. Products are matched by barcode and plain text by name. Each item has an id, a name, and optionally a quantity, a note and the barcode of its product.
+### Add an item from an automation
 
 ```yaml
 action: shopping_assistant.add_to_shopping_list
@@ -118,123 +110,79 @@ data:
   note: Ripe ones
 ```
 
-Actions that change an item take its `item` id (from `get_shopping_list` or the sensor) or, for a product, its `ean`.
+Scanned products are matched by barcode and plain-text items by name. Adding an existing item normally increases its count. Non-numeric quantities such as `500 g` are not incremented as if they were whole numbers. The item `quantity` is how much to buy; `net_quantity` is the size of the product package.
 
 ## Entities
 
-| Entity | State |
-| --- | --- |
-| `sensor.shopping_assistant_shopping_list` | Items on the list. The `items` attribute has each item with the details of its product. The product's own size is `net_quantity`, so `quantity` is always how many to buy. |
-| `sensor.shopping_assistant_statistics` | Total scans, with hit counts and the last scan as attributes. |
-| `sensor.shopping_assistant_unknown_products` | Barcodes OpenFoodFacts did not know. |
-| `sensor.shopping_assistant_expiring_soon` | Products expiring within 7 days. Only with expiry tracking. |
-| `binary_sensor.shopping_assistant_api_problem` | On while OpenFoodFacts cannot be reached or is limiting requests. |
+Find the entities under the **Shopping Assistant** integration. Home Assistant generates entity IDs, so use the IDs shown in your instance when targeting them in automations.
 
-Nutrition values are per 100 g or 100 ml, as given by `nutrition_per`. `carbon_footprint` is kg CO2e per kg of product.
+| Entity | Domain | What it shows |
+|---|---|---|
+| Shopping list | `todo` | The native view of the list. Checking off an item removes it. |
+| Shopping list | `sensor` | Number of list entries. The `items` attribute contains list items with available product details. |
+| Statistics | `sensor` | Total scans, with lookup counts and last scan details. |
+| Unknown products | `sensor` | Count of unknown barcodes. The `unknowns` attribute shows up to 20; use `list_unknowns` for the full list. |
+| Expiring soon | `sensor` | Products expiring within seven days, including already-expired products. Only available with expiry tracking enabled. |
+| API problem | `binary_sensor` | Indicates a recorded OpenFoodFacts failure or rate limit. Check `last_error` for details. |
+
+Where provided, nutrition values use the basis in `nutrition_per` (per 100 g or 100 ml). Check the package for allergens; community-supplied data can be incomplete or incorrect.
 
 ## Actions
 
-Barcodes can be typed with spaces or dashes. Actions marked with a response return data you can use with `response_variable` in scripts.
+Prefix these action names with `shopping_assistant.`, for example `shopping_assistant.lookup_product`. Use `response_variable` in scripts to capture a response. **Required** means the action is response-only when called from a script.
 
-**Products**
+| Action | Response | What it does |
+|---|---|---|
+| `lookup_product` | Optional | Looks up an `ean` without counting a scan. `force_refresh: true` bypasses the cache and can overwrite local edits to OpenFoodFacts fields if the lookup succeeds. |
+| `name_product` | No | Names a barcode locally. Set `add_to_shopping_list: true` to add it. |
+| `name_last_unknown` | No | Names the last unknown barcode and adds it to the list by default. |
+| `update_product` | Optional | Adds or edits product details. Can also add the product to the list or submit eligible edits. |
+| `remove_product` | No | Removes a local product or unknown barcode and any list items linked to it. |
+| `list_unknowns` | Required | Returns all unknown barcodes. |
+| `add_scanned_to_shopping_list` | Optional | Processes and counts a scan, adding the product if it is recognised. |
+| `add_to_shopping_list` | Optional | Adds an item by name, with an optional `quantity` and `note`. |
+| `update_shopping_list_item` | Optional | Changes an item's name, quantity or note. Empty quantity or note values clear those fields. |
+| `remove_from_shopping_list` | No | Removes a list item. |
+| `clear_shopping_list` | Optional | Removes all list items without deleting the product database. |
+| `get_shopping_list` | Required | Returns the current list, item IDs and product details. |
+| `add_price` | No | Records a price and optional store. If omitted, `currency` defaults to the Home Assistant currency. |
+| `set_expiry` | No | Sets a product's expiry date. |
+| `submit_to_openfoodfacts` | Optional | Saves any supplied edits and sends eligible product fields to OpenFoodFacts. |
+| `upload_image_to_openfoodfacts` | Optional | Uploads a photo from an allowed path on the Home Assistant host. |
+| `export_data` | Required | Returns a snapshot of the stored data. |
+| `import_data` | Optional | Imports products; can also replace the list when the backup contains one. |
+| `reset_database` | Optional | Clears selected data. Requires `confirm: true`. |
 
-| Action | |
-| --- | --- |
-| `name_product` | Give a barcode a name. Other details are kept. |
-| `name_last_unknown` | Name the last barcode OpenFoodFacts did not know. |
-| `update_product` | Add or change details, including nutrition. Response. |
-| `remove_product` | Delete a barcode and everything stored for it. |
-| `lookup_product` | Look a barcode up without counting a scan. Use `force_refresh: true` to fetch it from OpenFoodFacts again. Response. |
-| `list_unknowns` | Return the unknown barcodes. Response. |
-
-**Shopping list**
-
-| Action | |
-| --- | --- |
-| `add_scanned_to_shopping_list` | Handle a barcode like a scan and add it to the list, with an optional `quantity`. Response. |
-| `add_to_shopping_list` | Add something without a barcode, with an optional `quantity` and `note`. Response. |
-| `update_shopping_list_item` | Change the name, quantity or note of an item. An empty value clears the quantity or note. Response. |
-| `remove_from_shopping_list` | Take an item off the list. |
-| `clear_shopping_list` | Empty the list. Response. |
-| `get_shopping_list` | Return the list with product details. Response. |
-
-**Prices, expiry and backups**
-
-| Action | |
-| --- | --- |
-| `add_price` | Record a price. The currency defaults to your Home Assistant currency. |
-| `set_expiry` | Set an expiry date. |
-| `export_data` | Return everything stored as a backup. Response. |
-| `import_data` | Restore a backup. By default only products that are not stored yet are added; `merge: false` replaces all products and the shopping list. Response. |
-| `reset_database` | Remove stored data. Response. See [Starting over](#starting-over). |
-
-All actions are in the `shopping_assistant` domain, for example `shopping_assistant.name_product`.
+Use either `item` (the list item ID) or `ean` (for a scanned product) when updating or removing a list entry.
 
 ## Events
 
-| Event | Fired when |
-| --- | --- |
-| `shopping_assistant_product_scanned` | A barcode is scanned. Data: `ean`, `name`, `source`, `origin`. |
-| `shopping_assistant_missing_product` | OpenFoodFacts does not know a barcode. Data: `ean`, `seen_count`. |
-| `shopping_assistant_lookup_completed` | An OpenFoodFacts lookup finished. Data: `ean`, `found`, `name`. |
-| `shopping_assistant_product_saved` | A product is named or edited. |
-| `shopping_assistant_product_removed` | A product is deleted. |
-| `shopping_assistant_import_complete` | A backup was imported. |
-| `shopping_assistant_off_submitted` | A contribution to OpenFoodFacts finished. Data includes `ok`. |
+| Event | When it fires |
+|---|---|
+| `shopping_assistant_product_scanned` | A scan is processed. Includes `ean`, `name`, `source` and `origin`. |
+| `shopping_assistant_missing_product` | A barcode is recorded as unknown. Includes `ean`, `source` and `seen_count`. |
+| `shopping_assistant_lookup_completed` | A fresh lookup resolves to a product or an unknown barcode. Includes `ean`, `found`, `name` and `source`. Not fired for a cache hit. |
+| `shopping_assistant_product_saved` | Product details are saved locally. |
+| `shopping_assistant_product_removed` | A local product or unknown barcode is deleted. |
+| `shopping_assistant_import_complete` | An import finishes. Includes `imported_count`. |
+| `shopping_assistant_off_submitted` | A product or photo submission succeeds or fails at OpenFoodFacts. Includes `ean`, `kind`, `test_mode` and `ok`. |
 
-`source` is `local`, `openfoodfacts`, `cached_missing`, `missing`, `rate_limited` or `error`. `origin` is `share`, `webhook` or `service`.
+Scan origins are `share`, `webhook` and `service`. Scan sources are `local`, `openfoodfacts`, `cached_missing`, `missing`, `rate_limited` and `error`.
 
-Get a phone notification for unknown products:
+## Contribute to OpenFoodFacts
 
-```yaml
-triggers:
-  - trigger: event
-    event_type: shopping_assistant_missing_product
-actions:
-  - action: notify.mobile_app_phone
-    data:
-      title: Unknown product
-      message: "Barcode {{ trigger.event.data.ean }} needs a name"
-```
+Enable **Allow submitting to OpenFoodFacts** and enter your OpenFoodFacts credentials in the integration options. Use the test server to try contributions without writing to the production database. Submit edited product details from the card, with `submit_to_openfoodfacts`, or by setting `submit_to_openfoodfacts: true` on `update_product`.
 
-## Contributing to OpenFoodFacts
+Only eligible fields you entered are submitted. Product notes, shopping-list notes, recorded prices and expiry dates stay local. For photo uploads, use `upload_image_to_openfoodfacts` with a file path allowed by Home Assistant. Prefer storing credentials in the integration options rather than in action data, where they can appear in automation traces.
 
-Turn on **Allow submitting to OpenFoodFacts**, enter your OpenFoodFacts account in the options, and try it with the test server first. Then add details and submit:
+## Data and backups
 
-```yaml
-action: shopping_assistant.update_product
-data:
-  ean: "7340083438684"
-  name: "Havredryck"
-  brands: "Store brand"
-  quantity: "1 l"
-  categories: "Oat drinks"
-  energy_kcal: 46
-  fat: 1.5
-  submit_to_openfoodfacts: true
-```
+Shopping Assistant stores its products, unknown barcodes, shopping list and statistics in `.storage/shopping_assistant` in your Home Assistant configuration directory. Keep a Home Assistant backup for a full restore. The integration's `export_data` action returns a data snapshot, but `import_data` is not a full restore of every section:
 
-Only what you entered yourself is sent, in your first name language. Notes stay in Home Assistant. Photos can be uploaded with `upload_image_to_openfoodfacts` from a folder listed in `allowlist_external_dirs`.
+- With `merge: true` (default), it adds only products not already stored. It does not merge shopping-list items.
+- With `merge: false`, it replaces all products and replaces the list only if the backup contains `shopping_list`. It does not restore saved scan statistics or import unknown-barcode history.
 
-The actions also accept `username` and `password`, but those show up in automation traces, so keeping the account in the options is safer.
-
-## Troubleshooting
-
-- **Nothing happens when sharing:** share the barcode as text. Enable debug logging for `custom_components.shopping_assistant` to see what arrived.
-- **Scanned products are not added to the list:** check that adding scanned products is on in the options. Barcodes OpenFoodFacts does not know are added once you name them.
-- **API problem sensor is on:** the `last_error` attribute says why. It turns off after the next successful lookup.
-
-## Data, privacy and limits
-
-Everything is stored in one file, `.storage/shopping_assistant`, which is part of your Home Assistant backups. OpenFoodFacts receives the barcode and your contact email, plus the details you submit if you contribute. Diagnostics hide your email, account and webhook address.
-
-OpenFoodFacts allows 15 lookups per minute per address. Shopping Assistant stays at 12 and makes extra scans wait instead of failing.
-
-### Starting over
-
-`reset_database` removes stored data. `confirm: true` is required. Without other fields it removes products, unknown barcodes, the shopping list and statistics.
-
-Clear out products and unknown barcodes that have not been scanned for a year, keeping everything on the shopping list:
+To clean up old products and unknown barcodes without clearing the list:
 
 ```yaml
 action: shopping_assistant.reset_database
@@ -244,10 +192,18 @@ data:
   older_than_days: 365
 ```
 
-`sections` can be any of `products`, `unknowns`, `shopping_list` and `statistics`. With `older_than_days`, statistics are left alone. Products removed this way are looked up in OpenFoodFacts again the next time they are scanned.
+Age-based cleanup uses the product's last activity or the unknown barcode's last sighting. Products still referenced by the list are kept, and an age-limited reset leaves statistics alone. Export or back up your data before resetting it.
 
-## License
+## Troubleshooting
 
-Shopping Assistant is MIT licensed, see [LICENSE](LICENSE). It is not affiliated with OpenFoodFacts.
+- **The card isn't in the picker:** Restart Home Assistant after installation, then reload the dashboard. Remove any manually registered resource for an older copy of the card.
+- **A scan doesn't add an item:** Check the auto-add option for phone and webhook scans. A barcode without a usable name needs to be named first. With the card set to `lookup`, a scan won't add an item.
+- **The API problem sensor is on:** Check `last_error`. Shopping Assistant limits outgoing reads to 12 per minute and queues extra requests; a network failure or upstream rate limit can still interrupt a lookup.
+- **An expiry sensor is missing:** Enable **Expiry tracking**. The sensor is removed when the option is turned off.
+- **Reporting a problem:** Download diagnostics and review them before sharing. Configured contact email, contribution credentials, webhook ID and app UUID are redacted. Report problems in the [issue tracker](https://github.com/swetoast/ha-shopping-assistant/issues).
 
-OpenFoodFacts data is under the [Open Database License](https://opendatacommons.org/licenses/odbl/1.0/), its contents under the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1.0/) and images under [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0/deed.en). If you publish product data, credit OpenFoodFacts and link to https://openfoodfacts.org. Product data is entered by volunteers and can be wrong, so check the package for allergens. You can support the project by [donating](https://world.openfoodfacts.org/donate) or adding products.
+## License and credits
+
+Shopping Assistant is [MIT licensed](LICENSE) and is not affiliated with OpenFoodFacts. OpenFoodFacts data is covered by the [Open Database License](https://opendatacommons.org/licenses/odbl/1.0/), database contents by the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1.0/), and product images by [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.en). Credit [OpenFoodFacts](https://openfoodfacts.org) if you publish product data.
+
+See the [changelog](CHANGELOG.md) for version history.
