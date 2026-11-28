@@ -1,0 +1,23 @@
+{
+  "domain": "shopping_assistant",
+  "name": "Shopping Assistant",
+  "after_dependencies": [
+    "frontend",
+    "mobile_app"
+  ],
+  "codeowners": [
+    "@swetoast"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "webhook"
+  ],
+  "documentation": "https://github.com/swetoast/ha-shopping-assistant",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/swetoast/ha-shopping-assistant/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.1.0"
+}
